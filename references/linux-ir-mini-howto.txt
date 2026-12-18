@@ -1,0 +1,231 @@
+                           The Linux/IR mini HOWTO
+
+This text was written from a basic text found at the "How to use:" part of
+Dag Brattli`s homepage and the Linux/IR core team.
+
+
+
+Thanks to
+
+   * The Linux/IR core team
+   * The Members of the mailing-list
+
+
+
+It depends on the linux-irda-09.03.98 release and some minor bugfixes
+mentioned in the linux-irda-mailing-list. This is the first try and many,
+many things have to be better also, I have some questions and suggestions I
+marked in italic. It would be helpfull if someone would cross check the
+whole thing.
+
+
+
+I would like to bring this to a Linux/IR-micro-HOWTO if the Linux/IR core
+team will like it.
+
+Version 0.0 19.03.98.
+
+
+
+Prerequisites
+
+   * Make sure your IrDA-Port is enabled in the BIOS and what IRQ and PORT
+     it uses, depending on the specification.
+   * Make sure you use kernel 2.0.x or 2.1.x. If unsure try "uname -r"
+   * Make sure you have module support in your kernel! Test it e.g. with
+     "lsmod".
+   * Most important, you must `sync` you disks!!! (have you read the
+     disclaimer ?).
+
+Compilation
+
+   * Use the latest source available at
+     http://www.cs.uit.no/~dagb/irda/irda.html
+   * Untar the package with "tar xvzf linux-irda-<VERSION".
+   * Edit the Makefile if you are using module versions, want proc file
+     system support (2.0.x only), and if you want printer server or LAN
+     server support. I don&acute;t understand why uncomment MODVERSIONS,
+     because Dag Brattli mentionend "The current implementation is written
+     as a kernel module ..."
+   * Uncomment #USE_PROC. This is optional but highly recommend for
+     debugging purposes.
+   * #PRINTER_SERVER What does this mean? Sorry I probably should know the
+     difference between client and server. But an example would help.
+   * Run "make depend" and "make" to compile all the files.
+   * For latest improvements look into the FAQ section below.
+
+Configuration and Testing
+
+   * Make a symbolic link from /lib/modules/<os-version/net/irda.o - <your
+     compile dir/irda.o "cd /lib/modules/<os-version/net", next "ln -sf
+     /<linux-irda/irda.o irda.o".
+   * Add "alias tty-ldisc-7 irda" to /etc/conf.modules. What does this do?
+   * Run "depmod -a"
+   * "setserial -g -a /dev/ttyS" should give you an overview which devices
+     may include the IrDA-Port (if it is not in the specs). Probably this is
+     one with a 16550 UART.
+   * Use "setserial /dev/ttyS<0-2 irq x port y" to set the values for your
+     IR serial port (if you need it), e.g. for my HP Omnibook 800 I use
+     "setserial /dev/ttyS2 port 0x3000 irq 15".
+   * If at startup-time modprobe-a ?? is invoked /lib/modules/<../irda.o
+     causes the messages: "IrLAP; Missing IrTTY /IrLMP Error no IrLAP
+     connection" (in /var/log/messagges and on the console , on the console
+     it should not be . Has there /etc/syslogd.conf to be modified?
+     Workaround put a script containing "rmmod irda.o" in the startup
+     process (/etc/init.d).
+   * Run "./irattach /dev/ttyS<0-2 &"
+   * Do "lsmod". It should show the irda.o module.
+   * There should be a lock file in /var/lock/??
+   * Watch the output from the kernel hopefully, you get it in
+     "/var/log/messages":
+
+Mar 17 11:41:16 r01 syslog: Serial connection established.
+
+Mar 17 11:41:17 r01 kernel: Linux IrDA v0.1 Sat Dec 13 14:54:04 1997 (Dag
+Brattli)
+
+Mar 17 11:41:17 r01 kernel: IrLPT, $Revision: 1.20 $/$Date: 1998/03/08
+15:52:10 $ (Thomas Davis)
+
+Mar 17 11:41:24 r01 kernel: IrDA Discovered:
+
+Mar 17 11:41:24 r01 kernel: IrDA Discovered:
+
+Mar 17 11:41:24 r01 kernel: Services: <None
+
+Printer-Connection
+
+   * "cat /proc/misc" . Gives you the minor device-number in the line with
+     irlpt/irlpd.
+   * "su" to root, and do "mknod /dev/irlpt0 c 10 <minor device number".
+   * Try to write to /dev/irlpt0, or change your /etc/printcap to use
+     /dev/irlpt0 instead of /dev/lp0 (See Printing-HOWTO for detailed
+     information).
+   * Restart your lpd, with "lpd".
+   * Put your IR-Devices together in a range below one meter and an angle of
+     30&deg;. There has to be a direct connection. If not, you may use a
+     mirror (a M$ CD should work quite good).
+   * Try to watch the connection indicator at your printer, e.g. the green
+     light on a HP 6P/MP comes on over the IR port (lower left hand corner,
+     by the paper tray).
+
+LAN-Connections
+
+   * If you have LAN access, you may then run "ifconfig up irlan0 ip-nr ..."
+     to configure it with IP-address and other parameters. If the protocol
+     is still running you may start communicating. It is possible to use
+     RedHat's netcfg to do this, since it makes it very easy. Next time you
+     only need to do "/sbin/ifup irlan0".
+
+PC-to-PC-Connection
+
+   * What things are possible? How to do? Which mode: Slave-Master or
+     multiple connections?
+
+Miscellanious / FAQ`s
+
+   * Question: Where to get more information?
+   * Answer: To join the Linux-IrDA mailing list, send a mail to
+     linux-irda-request@list.uit.no with "subscribe" in the email body. Use
+     linux-irda@list.uit.no to post a message. You are welcome to use this
+     mailing list for posting questions, answers, bug-reports, patches,
+     suggestions and comments.
+   * Question: Is there a mailing-list archive?
+   * Answer: Not yet.
+   * Question: For me, irattach hangs, but recognizes the printer.
+     /var/log/messages shows that irattach found my HP LaserJet 6P.
+   * Answer: The "hang" is normal for irattach. Everything is working right
+     if you see the HP Laserjet show up in the log. "hang" means irattach is
+     polling the Irda-Devices for incoming connections. If you kill it with
+     <CTL C the irattach program crashes and /dev/cuaX does not work
+     anymore. The problem is within the irda module, and not with the
+     irattach program. Rebooting is the only thing to do!. Next time put
+     irattach in the background by using "irattach &". Kill it if necessary
+     with "killall irattach".
+   * Question: OK, it almost worked. First it says "No activity on link",
+     then after 3 of those, "IrLPT: table is full!!" and "Assertion failed!
+     self != NULL,irlpt.c,irlpt_discovery_indication,line=726". One time it
+     printed some blank pages but this is as close as I've come. It does
+     discover the printer. However, shortly after this, irattach seems to
+     lose it, and starts saying "localhost modprobe: can't locate module
+     char-major-10-62", and lpq says it is waiting for lp to become ready.
+   * Answer by Thomas Davis: Ok, there is a problem. edit irlpt.h, find the
+     variable daddr, and change it from __u8 to __u32. Do the same with
+     irlpt_event.h. Next, edit the Makefile, and uncomment the "BROKEN_HW"
+     define. Do a make clean, make, and try it again.
+   * Question: I get *** Unresolved symbols in module
+     /lib/modules/2.1.85/net/irda.o . What should I do?
+   * Answer: ".. the unresolved symbols are 'ntohs', 'htons', and some other
+     related symbol. They can all be found in <asm/byteorder.h. This header
+     must be in #include'd in iriap.c, irlan.c, and irttp.c." Maybe it is
+     enough to include #include <asm/byteorder.h into irda.h.
+   * Question: I get a message like tcsetattr read/write error in
+     /var/log/messages.
+   * Answer: Caused probably by wrong /dev/ttyS* or wrong IRQ or PORT.
+
+
+
+Hardware Overview
+
+
+ Modell                Annotations            Specs of IR-Device
+
+ LAPTOP
+
+ Olivetti Echos 133    Seems to work          /dev/ttyS1 (no changes IRQ 3, PORT
+ DM                                           0x02f8)
+
+ HP Omnibook 800       Under heavy testing    /dev/ttyS2 (specs mention IRQ 15
+                                              PORT 0x3000)
+
+ Toshiba Tecra 740CDT  Works fine             /dev/ttyS2 (irq 11, port 0x3ef,
+                                              must be same as Win95)
+
+ PDA
+
+ PSION 3C              Connection to
+                       printer reported
+
+
+
+ PRINTER
+
+ HP 6P/6MP             Under heavy testing.
+
+
+
+ NETWORK-ADAPTER
+
+ HP NetBeam IR         Seams to work, link
+                       drops now and then
+
+
+
+ MOTHERBOARD-ADAPTER
+ (DONGLE ??)
+
+ JetEye                Under heavy testing.
+
+
+
+ Crystal based         Will be supported,
+ dongles               but not at this
+                       time.
+
+ HP                    Not supported *)
+
+ Actisys               Not supported *)
+
+ Adaptec               Not supported *)
+
+ Extended Systems      Not supported *)
+
+ Paralax               Not supported *)
+
+
+
+*) N.N. wrote "I've seen the Win95 v3.0 DDK, which contains the programming
+information in it for these dongles, but the problem of "it's got
+Microsoft/HP's copyright on it" make it difficult to deal with. (again,
+someone has to call these people and see if the information is considered
+available to the public)."

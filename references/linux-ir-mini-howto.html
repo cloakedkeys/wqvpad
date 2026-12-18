@@ -1,0 +1,392 @@
+<HTML>
+<HEAD>
+<TITLE>Linux IR micro HOWTO</TITLE>
+<!--Created by Applixware HTML Authoring System, Release 4.3 on Fri Mar 20 15:23:17 1998-->
+<!--Ax:WP:DocVar:HTMLCellWidthPolicy@:"0"-->
+</HEAD>
+<BODY LINK="#0000ff" VLINK="#800080">
+<CENTER>
+<H1><META HTTP-EQUIV="Content-Type" CONTENT="text/html; charset=iso-8859-1">The
+Linux/IR mini HOWTO</H1>
+</CENTER>
+<P>This text was written from a basic text found at the &quot;How to
+use:&quot; part of Dag Brattli`s homepage and the Linux/IR core team.</P>
+<P>&nbsp;</P>
+<P>Thanks to</P>
+<UL>
+<LI>The Linux/IR core team
+<LI>The Members of the mailing-list</UL>
+<P>&nbsp;</P>
+<P>It depends on the linux-irda-09.03.98 release and some minor bugfixes
+mentioned in the linux-irda-mailing-list. This is the first try and many, many
+things have to be better also, I have some questions and suggestions I marked
+in <I>italic</I>. It would be helpfull if someone would cross check the whole thing.
+</P>
+<P>&nbsp;</P>
+<P>I would like to bring this to a Linux/IR-micro-HOWTO if the Linux/IR core
+team will like it.</P>
+<P>Version 0.0 19.03.98.</P>
+<P>&nbsp;</P>
+<P><B><I>Prerequisites</I></B></P>
+<UL>
+<LI>Make sure your IrDA-Port is enabled in the BIOS and what IRQ and PORT it
+uses, depending on the specification.
+<LI>Make sure you use kernel 2.0.x or 2.1.x. If unsure try &quot;uname -r&quot;
+<LI>Make sure you have module support in your kernel! Test it e.g. with &quot;lsmod&quot;.
+<LI>Most important, you must `sync` you disks!!! (have you read the disclaimer ?).
+</UL>
+<P><B><I>Compilation</I></B></P>
+<UL>
+<LI>Use the latest source available at <A HREF="http://www.cs.uit.no/~dagb/irda/irda.html">http://www.cs.uit.no/~dagb/irda/irda.html
+</A>
+<LI>Untar the package with &quot;tar xvzf linux-irda-&lt;VERSION&quot;.
+<LI>Edit the Makefile if you are using module versions, want proc file system
+support (2.0.x only), and if you want printer server or LAN server support. 
+<I>I don&amp;acute;t understand why uncomment MODVERSIONS, because Dag Brattli
+mentionend &quot;The current implementation is written as a kernel module ...&quot;
+</I>
+<LI>Uncomment #USE_PROC. This is optional but highly recommend for debugging purposes.
+<LI>#PRINTER_SERVER<I> What does this mean? Sorry I probably should know the
+difference between client and server. But an example would help.</I>
+<LI>Run &quot;make depend&quot; and &quot;make&quot; to compile all the files.
+<LI>For latest improvements look into the FAQ section below.</UL>
+<P><B><I>Configuration and Testing</I></B></P>
+<UL>
+<LI>Make a symbolic link from /lib/modules/&lt;os-version/net/irda.o -
+&lt;your compile dir/irda.o &quot;cd /lib/modules/&lt;os-version/net&quot;,
+next &quot;ln -sf /&lt;linux-irda/irda.o irda.o&quot;.
+<LI>Add &quot;alias tty-ldisc-7 irda&quot; to /etc/conf.modules.<I> What does
+this do?</I>
+<LI>Run &quot;depmod -a&quot;
+<LI>&quot;setserial -g -a /dev/ttyS&quot; should give you an overview which
+devices may include the IrDA-Port (if it is not in the specs). Probably this
+is one with a 16550 UART.
+<LI>Use &quot;setserial /dev/ttyS&lt;0-2 irq x port y&quot; to set the values
+for your IR serial port (if you need it), e.g. for my HP Omnibook 800 I use
+&quot;setserial /dev/ttyS2 port 0x3000 irq 15&quot;.
+<LI><I>If at startup-time modprobe-a ?? is invoked </I>/lib/modules/&lt;../irda.o
+causes the messages: &quot;IrLAP; Missing IrTTY /IrLMP Error no IrLAP
+connection&quot; (in /var/log/messagges and on the console , on the console it
+should not be . <I>Has there /etc/syslogd.conf to be modified?</I> Workaround
+put a script containing &quot;rmmod irda.o&quot; in the startup process (/etc/init.d).
+<LI>Run &quot;./irattach /dev/ttyS&lt;0-2 &amp;&quot;
+<LI>Do &quot;lsmod&quot;. It should show the irda.o module.
+<LI><I>There should be a lock file in /var/lock/??</I>
+<LI>Watch the output from the kernel hopefully, you get it in &quot;/var/log/messages&quot;:
+</UL>
+<P>Mar 17 11:41:16 r01 syslog: Serial connection established.</P>
+<P>Mar 17 11:41:17 r01 kernel: Linux IrDA v0.1 Sat Dec 13 14:54:04 1997 (Dag Brattli)
+</P>
+<P>Mar 17 11:41:17 r01 kernel: IrLPT, $Revision: 1.20 $/$Date: 1998/03/08
+15:52:10 $ (Thomas Davis)</P>
+<P>Mar 17 11:41:24 r01 kernel: IrDA Discovered:</P>
+<P>Mar 17 11:41:24 r01 kernel: IrDA Discovered:</P>
+<P>Mar 17 11:41:24 r01 kernel: Services: &lt;None</P>
+<P><B><I>Printer-Connection</I></B></P>
+<UL>
+<LI>&quot;cat /proc/misc&quot; . Gives you the minor device-number in the line
+with irlpt/irlpd.
+<LI>&quot;su&quot; to root, and do &quot;mknod /dev/irlpt0 c 10 &lt;minor
+device number&quot;.
+<LI>Try to write to /dev/irlpt0, or change your /etc/printcap to use
+/dev/irlpt0 instead of /dev/lp0 (See Printing-HOWTO for detailed information).
+<LI>Restart your lpd, with &quot;lpd&quot;.
+<LI>Put your IR-Devices together in a range below one meter and an angle of
+30&amp;deg;. There has to be a direct connection. If not, you may use a mirror
+(a M$ CD should work quite good).
+<LI>Try to watch the connection indicator at your printer, e.g. the green
+light on a HP 6P/MP comes on over the IR port (lower left hand corner, by the
+paper tray).</UL>
+<P><B><I>LAN-Connections</I></B></P>
+<UL>
+<LI>If you have LAN access, you may then run &quot;ifconfig up irlan0 ip-nr
+...&quot; to configure it with IP-address and other parameters. If the
+protocol is still running you may start communicating. It is possible to use
+RedHat's netcfg to do this, since it makes it very easy. Next time you only
+need to do &quot;/sbin/ifup irlan0&quot;.</UL>
+<P><B><I>PC-to-PC-Connection</I></B></P>
+<UL>
+<LI>What things are possible? How to do? Which mode: Slave-Master or multiple connections?
+</UL>
+<P><B>Miscellanious / FAQ`s</B></P>
+<UL>
+<LI>Question: Where to get more information?
+<LI>Answer: To join the Linux-IrDA mailing list, send a mail to <A HREF="mailto:linux-irda-request@list.uit.no">linux-irda-request@list.uit.no
+</A> with &quot;subscribe&quot; in the email body. Use <A HREF="mailto:linux-irda@list.uit.no">linux-irda@list.uit.no
+</A> to post a message. You are welcome to use this mailing list for posting
+questions, answers, bug-reports, patches, suggestions and comments.
+<LI>Question: Is there a mailing-list archive?
+<LI>Answer: Not yet.
+<LI>Question: For me, irattach hangs, but recognizes the printer.
+/var/log/messages shows that irattach found my HP LaserJet 6P.
+<LI>Answer: The &quot;hang&quot; is normal for irattach. Everything is working
+right if you see the HP Laserjet show up in the log. &quot;hang&quot; means
+irattach is polling the Irda-Devices for incoming connections. If you kill it
+with &lt;CTL C the irattach program crashes and /dev/cuaX does not work
+anymore. The problem is within the irda module, and not with the irattach
+program. Rebooting is the only thing to do!. Next time put irattach in the
+background by using &quot;irattach &amp;&quot;. Kill it if necessary with
+&quot;killall irattach&quot;.
+<LI>Question: OK, it almost worked. First it says &quot;No activity on
+link&quot;, then after 3 of those, &quot;IrLPT: table is full!!&quot; and
+&quot;Assertion failed! self !=
+NULL,irlpt.c,irlpt_discovery_indication,line=726&quot;. One time it printed
+some blank pages but this is as close as I've come. It does discover the
+printer. However, shortly after this, irattach seems to lose it, and starts
+saying &quot;localhost modprobe: can't locate module char-major-10-62&quot;,
+and lpq says it is waiting for lp to become ready.
+<LI>Answer by Thomas Davis: Ok, there is a problem. edit irlpt.h, find the
+variable daddr, and change it from __u8 to __u32. Do the same with
+irlpt_event.h. Next, edit the Makefile, and uncomment the
+&quot;BROKEN_HW&quot; define. Do a make clean, make, and try it again.
+<LI>Question: I get *** Unresolved symbols in module
+/lib/modules/2.1.85/net/irda.o . What should I do?
+<LI>Answer: &quot;.. the unresolved symbols are 'ntohs', 'htons', and some
+other related symbol. They can all be found in &lt;asm/byteorder.h. This
+header must be in #include'd in iriap.c, irlan.c, and irttp.c.&quot; <I>Maybe
+it is enough to include </I>#include &lt;asm/byteorder.h <I>into</I> irda.h.
+<LI>Question: I get a message like tcsetattr read/write error in /var/log/messages.
+<LI>Answer: Caused probably by wrong /dev/ttyS* or wrong IRQ or PORT.</UL>
+<P>&nbsp;</P>
+<P><B><I>Hardware Overview</I></B><BR>
+&nbsp;</P>
+<TABLE BORDER WIDTH=656 CELLPADDING=4>
+<TR VALIGN=TOP>
+<TD COLSPAN=1 WIDTH=27%>
+<P><B>Modell</B></P>
+</TD>
+<TD COLSPAN=1 WIDTH=27%>
+<P><B>Annotations</B></P>
+</TD>
+<TD COLSPAN=1 WIDTH=46%>
+<P><B>Specs of IR-Device</B></P>
+</TD></TR>
+<TR VALIGN=TOP>
+<TD COLSPAN=1 WIDTH=27%>
+<P><B>LAPTOP</B></P>
+</TD>
+<TD COLSPAN=1 WIDTH=27%>
+<P>&nbsp;</P>
+</TD>
+<TD COLSPAN=1 WIDTH=46%>
+<P>&nbsp;</P>
+</TD></TR>
+<TR VALIGN=TOP>
+<TD COLSPAN=1 WIDTH=27%>
+<P>Olivetti Echos 133 DM</P>
+</TD>
+<TD COLSPAN=1 WIDTH=27%>
+<P>Seems to work</P>
+</TD>
+<TD COLSPAN=1 WIDTH=46%>
+<P>/dev/ttyS1 (no changes IRQ 3, PORT 0x02f8)</P>
+</TD></TR>
+<TR VALIGN=TOP>
+<TD COLSPAN=1 WIDTH=27%>
+<P>HP Omnibook 800</P>
+</TD>
+<TD COLSPAN=1 WIDTH=27%>
+<P>Under heavy testing</P>
+</TD>
+<TD COLSPAN=1 WIDTH=46%>
+<P>/dev/ttyS2 (specs mention IRQ 15 PORT 0x3000)</P>
+</TD></TR>
+<TR VALIGN=TOP>
+<TD COLSPAN=1 WIDTH=27%>
+<P>Toshiba Tecra 740CDT</P>
+</TD>
+<TD COLSPAN=1 WIDTH=27%>
+<P>Works fine</P>
+</TD>
+<TD COLSPAN=1 WIDTH=46%>
+<P>/dev/ttyS2 (irq 11, port 0x3ef, must be same as Win95)</P>
+</TD></TR>
+<TR VALIGN=TOP>
+<TD COLSPAN=1 WIDTH=27%>
+<P><B>PDA</B></P>
+</TD>
+<TD COLSPAN=1 WIDTH=27%>
+<P></P>
+</TD>
+<TD COLSPAN=1 WIDTH=46%>
+<P></P>
+</TD></TR>
+<TR VALIGN=TOP>
+<TD COLSPAN=1 WIDTH=27%>
+<P>PSION 3C</P>
+</TD>
+<TD COLSPAN=1 WIDTH=27%>
+<P>Connection to printer reported</P>
+</TD>
+<TD COLSPAN=1 WIDTH=46%>
+<P>&nbsp;</P>
+</TD></TR>
+<TR VALIGN=TOP>
+<TD COLSPAN=1 WIDTH=27%>
+<P>&nbsp;</P>
+</TD>
+<TD COLSPAN=1 WIDTH=27%>
+<P>&nbsp;</P>
+</TD>
+<TD COLSPAN=1 WIDTH=46%>
+<P>&nbsp;</P>
+</TD></TR>
+<TR VALIGN=TOP>
+<TD COLSPAN=1 WIDTH=27%>
+<P><B>PRINTER</B></P>
+</TD>
+<TD COLSPAN=1 WIDTH=27%>
+<P>&nbsp;</P>
+</TD>
+<TD COLSPAN=1 WIDTH=46%>
+<P>&nbsp;</P>
+</TD></TR>
+<TR VALIGN=TOP>
+<TD COLSPAN=1 WIDTH=27%>
+<P>HP 6P/6MP</P>
+</TD>
+<TD COLSPAN=1 WIDTH=27%>
+<P>Under heavy testing.</P>
+</TD>
+<TD COLSPAN=1 WIDTH=46%>
+<P>&nbsp;</P>
+</TD></TR>
+<TR VALIGN=TOP>
+<TD COLSPAN=1 WIDTH=27%>
+<P>&nbsp;</P>
+</TD>
+<TD COLSPAN=1 WIDTH=27%>
+<P>&nbsp;</P>
+</TD>
+<TD COLSPAN=1 WIDTH=46%>
+<P>&nbsp;</P>
+</TD></TR>
+<TR VALIGN=TOP>
+<TD COLSPAN=1 WIDTH=27%>
+<P><B>NETWORK-ADAPTER</B></P>
+</TD>
+<TD COLSPAN=1 WIDTH=27%>
+<P>&nbsp;</P>
+</TD>
+<TD COLSPAN=1 WIDTH=46%>
+<P>&nbsp;</P>
+</TD></TR>
+<TR VALIGN=TOP>
+<TD COLSPAN=1 WIDTH=27%>
+<P>HP NetBeam IR</P>
+</TD>
+<TD COLSPAN=1 WIDTH=27%>
+<P>Seams to work, link drops now and then</P>
+</TD>
+<TD COLSPAN=1 WIDTH=46%>
+<P>&nbsp;</P>
+</TD></TR>
+<TR VALIGN=TOP>
+<TD COLSPAN=1 WIDTH=27%>
+<P>&nbsp;</P>
+</TD>
+<TD COLSPAN=1 WIDTH=27%>
+<P>&nbsp;</P>
+</TD>
+<TD COLSPAN=1 WIDTH=46%>
+<P>&nbsp;</P>
+</TD></TR>
+<TR VALIGN=TOP>
+<TD COLSPAN=1 WIDTH=27%>
+<P><B>MOTHERBOARD-ADAPTER (DONGLE ??)</B></P>
+</TD>
+<TD COLSPAN=1 WIDTH=27%>
+<P>&nbsp;</P>
+</TD>
+<TD COLSPAN=1 WIDTH=46%>
+<P>&nbsp;</P>
+</TD></TR>
+<TR VALIGN=TOP>
+<TD COLSPAN=1 WIDTH=27%>
+<P>JetEye</P>
+</TD>
+<TD COLSPAN=1 WIDTH=27%>
+<P>Under heavy testing.</P>
+</TD>
+<TD COLSPAN=1 WIDTH=46%>
+<P>&nbsp;</P>
+</TD></TR>
+<TR VALIGN=TOP>
+<TD COLSPAN=1 WIDTH=27%>
+<P>&nbsp;</P>
+</TD>
+<TD COLSPAN=1 WIDTH=27%>
+<P>&nbsp;</P>
+</TD>
+<TD COLSPAN=1 WIDTH=46%>
+<P>&nbsp;</P>
+</TD></TR>
+<TR VALIGN=TOP>
+<TD COLSPAN=1 WIDTH=27%>
+<P>Crystal based dongles</P>
+</TD>
+<TD COLSPAN=1 WIDTH=27%>
+<P>Will be supported, but not at this time.</P>
+</TD>
+<TD COLSPAN=1 WIDTH=46%>
+<P>&nbsp;</P>
+</TD></TR>
+<TR VALIGN=TOP>
+<TD COLSPAN=1 WIDTH=27%>
+<P>HP</P>
+</TD>
+<TD COLSPAN=1 WIDTH=27%>
+<P>Not supported *)</P>
+</TD>
+<TD COLSPAN=1 WIDTH=46%>
+<P>&nbsp;</P>
+</TD></TR>
+<TR VALIGN=TOP>
+<TD COLSPAN=1 WIDTH=27%>
+<P>Actisys</P>
+</TD>
+<TD COLSPAN=1 WIDTH=27%>
+<P>Not supported *)</P>
+</TD>
+<TD COLSPAN=1 WIDTH=46%>
+<P>&nbsp;</P>
+</TD></TR>
+<TR VALIGN=TOP>
+<TD COLSPAN=1 WIDTH=27%>
+<P>Adaptec</P>
+</TD>
+<TD COLSPAN=1 WIDTH=27%>
+<P>Not supported *)</P>
+</TD>
+<TD COLSPAN=1 WIDTH=46%>
+<P>&nbsp;</P>
+</TD></TR>
+<TR VALIGN=TOP>
+<TD COLSPAN=1 WIDTH=27%>
+<P>Extended Systems</P>
+</TD>
+<TD COLSPAN=1 WIDTH=27%>
+<P>Not supported *)</P>
+</TD>
+<TD COLSPAN=1 WIDTH=46%>
+<P>&nbsp;</P>
+</TD></TR>
+<TR VALIGN=TOP>
+<TD COLSPAN=1 WIDTH=27%>
+<P>Paralax</P>
+</TD>
+<TD COLSPAN=1 WIDTH=27%>
+<P>Not supported *)</P>
+</TD>
+<TD COLSPAN=1 WIDTH=46%>
+<P>&nbsp;</P>
+</TD></TR>
+</TABLE>
+<P>&nbsp;</P>
+<P>*) N.N. wrote &quot;I've seen the Win95 v3.0 DDK, which contains the
+programming information in it for these dongles, but the problem of &quot;it's
+got Microsoft/HP's copyright on it&quot; make it difficult to deal with.
+(again, someone has to call these people and see if the information is
+considered available to the public).&quot;</P>
+</BODY>
+</HTML>
