@@ -1,0 +1,4 @@
+# Keep the reference files byte for byte as published, on every checkout.
+* -text
+README.md text
+.gitattributes text
